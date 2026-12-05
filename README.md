@@ -5,6 +5,8 @@ Marketplace Unity Package
 This package contains the store layer for in-app purchases, update checks and rating on Cafe Bazaar, Myket, ZarinPal and Google Play. Keys stay in your project, never in this package.
 
 ## Dependencies
+Version 1.1.1 excludes the mobile Google Play purchasing adapter from standalone compilation. It also declares the Asset Bundle modules required by Google Play Common, so minimal projects compile after installation.
+
 Add these to `Packages/manifest.json` before this package, or it cannot compile:
 - [noname-oneup-singleton](https://github.com/sajadimn/noname-oneup-singleton)
 - [noname-oneup-region](https://github.com/sajadimn/noname-oneup-region)

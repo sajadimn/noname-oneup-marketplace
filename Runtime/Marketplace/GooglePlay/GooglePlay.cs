@@ -1,4 +1,4 @@
-#if ONEUP_PURCHASING && ONEUP_APPUPDATE
+#if ONEUP_PURCHASING && ONEUP_APPUPDATE && (UNITY_ANDROID || UNITY_IOS)
 using System;
 using System.Collections;
 using System.Linq;
