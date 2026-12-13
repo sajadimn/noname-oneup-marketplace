@@ -15,7 +15,7 @@ public class GooglePlay : Marketplace, IStoreListener
     private GooglePlayConfig config;
     private bool state = false;
     private IStoreController storeController;
-    private Product product = null;
+    private readonly MarketplacePendingProducts<Product> pendingProducts = new MarketplacePendingProducts<Product>();
     public string environment = "production";
 
 
@@ -169,8 +169,8 @@ ConfigurationBuilder builder = ConfigurationBuilder.Instance(StandardPurchasingM
     public PurchaseProcessingResult ProcessPurchase(PurchaseEventArgs args)
     {
         Debug.Log($"GooglePlay - ProcessPurchase : {args.purchasedProduct.definition.id}");
-        product = args.purchasedProduct;
-        OnPurchaseSucceed(product);
+        pendingProducts.Add(args.purchasedProduct.definition.id, args.purchasedProduct);
+        OnPurchaseSucceed(args.purchasedProduct);
         return PurchaseProcessingResult.Pending;
     }
 
@@ -192,7 +192,7 @@ ConfigurationBuilder builder = ConfigurationBuilder.Instance(StandardPurchasingM
         if (_failureReason == PurchaseFailureReason.ExistingPurchasePending ||
             _failureReason == PurchaseFailureReason.DuplicateTransaction)
         {
-            product = _product;
+            pendingProducts.Add(_product.definition.id, _product);
             OnPurchaseSucceed(_product);
             return;
         }
@@ -202,15 +202,21 @@ ConfigurationBuilder builder = ConfigurationBuilder.Instance(StandardPurchasingM
 
     public override void ConsumeProduct(string _SKU)
     {
-        if (state == false || product == null)
+        if (state == false)
         {
             ConsumePurchaseFailedEvent("State Is False");
             return;
         }
 
+        if (!pendingProducts.TryTake(_SKU, out Product pendingProduct))
+        {
+            ConsumePurchaseFailedEvent("Product Is Not Pending");
+            return;
+        }
+
         Debug.Log($"GooglePlay - ConsumeProduct : {_SKU}");
-        storeController.ConfirmPendingPurchase(product);
-        ConsumePurchaseSucceededEvent(product);
+        storeController.ConfirmPendingPurchase(pendingProduct);
+        ConsumePurchaseSucceededEvent(pendingProduct);
     }
 
     private void ConsumePurchaseSucceededEvent(Product _product)

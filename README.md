@@ -44,5 +44,19 @@ MarketplaceManager.Instance.RestorePurchases(GiveRewards, OnError);
 
 Only one purchase or consume runs at a time. A late success after a timeout goes to `PurchaseRecovered`.
 
+✅️ Deliver purchases with retries
+```c#
+PurchaseDeliveryManager.Instance.Init();
+PurchaseDeliveryManager.Instance.CheckOnServer = (pending, onSuccess, onFailure) => VerifyReceipt(pending.purchaseData, onSuccess, onFailure);
+PurchaseDeliveryManager.Instance.GiveRewards = pending => GiveRewardsFor(pending.purchaseData.productId);
+PurchaseDeliveryManager.Instance.Changed += pending => ShowState(pending.state);
+
+MarketplaceManager.Instance.PurchaseProduct(sku, false,
+    purchase => PurchaseDeliveryManager.Instance.Deliver(purchase, price, () => GiveRewardsFor(purchase.productId)),
+    OnError, OnNotAvailable);
+```
+
+`PurchaseDeliveryManager` sends paid purchases one at a time: the optional server check, then the store consume, then `onDelivered`, or `GiveRewards` for a purchase with none (recovered purchases). A token already delivered is skipped. A failure is retried after each delay in `MarketplaceData.retryDelaySeconds` (2, 5, 10); after the last one the purchase waits as `WaitingForRetry` until `Retry`, the app comes back from pause or the internet returns (checked every `internetCheckSeconds`). With no `CheckOnServer`, purchases go straight to consume. `PurchaseDeliveryRule` holds the retry and token checks for games that need them.
+
 ## Security
 A ZarinPal deep link only shows that the player returned to the game. Confirm each payment on your server before giving a reward.
