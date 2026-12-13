@@ -41,7 +41,7 @@ Cafe Bazaar's billing is the Poolakey library ([Poolakey](https://github.com/caf
 - launcher `build.gradle`: `implementation 'com.github.cafebazaar.Poolakey:poolakey:<bazaarPoolakey>'` and `implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:<bazaarKotlin>'`
 - `unityLibrary/proguard-unity.txt`: the Bazaar keep rules
 
-The build needs internet access to JitPack. Remove old Bazaar manifest lines (`billing.service`, `BazaarIABProxyActivity`, `PAY_THROUGH_BAZAAR`) and old Bazaar keep rules from your project. `CafeBazaarConfig.key` is the RSA key from the Bazaar panel, as before. Bazaar consumes with the purchase token; `CafeBazaar` keeps each purchase from a buy or a purchase query, so `SendConsume(sku, ...)` works as before.
+The build needs internet access to JitPack. Remove old Bazaar manifest lines (`billing.service`, `BazaarIABProxyActivity`, `PAY_THROUGH_BAZAAR`) and old Bazaar keep rules from your project. `CafeBazaarConfig.key` is the RSA key from the Bazaar panel, as before. The bridge takes the product IDs of a price request as one comma-separated text (`Payment.ProductIds`); `Payment.GetSkuDetails` accepts a list and joins it. Bazaar consumes with the purchase token; `CafeBazaar` keeps each purchase from a buy or a purchase query, so `SendConsume(sku, ...)` works as before.
 
 Myket and Bazaar keep purchases in `MarketplaceOwnedPurchases<T>`, a plain class that turns one store query into consumes, pending reports and the restore list.
 
