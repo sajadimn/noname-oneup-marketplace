@@ -3,7 +3,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
-using BazaarPlugin;
+using Bazaar.Data;
+using Bazaar.Poolakey;
+using Bazaar.Poolakey.Data;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -11,7 +13,9 @@ public class CafeBazaar : Marketplace
 {
     private CafeBazaarConfig config;
     private bool state = false;
-    private readonly MarketplacePurchaseQuery query = new MarketplacePurchaseQuery();
+    private Payment payment;
+    private readonly MarketplaceOwnedPurchases<PurchaseInfo> owned =
+        new MarketplaceOwnedPurchases<PurchaseInfo>(purchase => purchase.productId, purchase => purchase.purchaseToken);
 
     public override void Init(MarketplaceConfig _config)
     {
@@ -26,42 +30,25 @@ public class CafeBazaar : Marketplace
             return;
 
         Debug.Log("CafeBazaar - LoadMarketplace");
-        DestroyEvents();
-        IABEventManager.billingSupportedEvent += BillingSupportedEvent;
-        IABEventManager.billingNotSupportedEvent += BillingNotSupportedEvent;
-        BazaarIAB.init(config.key);
-        BazaarIAB.enableLogging(Debug.isDebugBuild);
+        payment = new Payment(new PaymentConfiguration(SecurityCheck.Enable(config.key)));
+        _ = payment.Connect(ConnectFinished);
     }
 
     protected override void SetEvents()
     {
-        if (state == false)
+    }
+
+    private void ConnectFinished(Result<bool> result)
+    {
+        if (result.status != Status.Success)
+        {
+            Debug.Log($"CafeBazaar - Init - GetError : {result.message}");
+            state = false;
             return;
-        IABEventManager.querySkuDetailsSucceededEvent += SkuDetailsSucceededEvent;
-        IABEventManager.purchaseSucceededEvent += PurchaseProductSucceededEvent;
-        IABEventManager.consumePurchaseSucceededEvent += ConsumePurchaseSucceededEvent;
-        IABEventManager.queryPurchasesSucceededEvent += QueryPurchasesSucceededEvent;
-        IABEventManager.querySkuDetailsFailedEvent += SkuDetailsFailedEvent;
-        IABEventManager.purchaseFailedEvent += PurchaseProductFailedEvent;
-        IABEventManager.consumePurchaseFailedEvent += ConsumePurchaseFailedEvent;
-        IABEventManager.queryPurchasesFailedEvent += QueryPurchasesFailedEvent;
+        }
 
-        Debug.Log("CafeBazaar - SetEvents");
-    }
-
-    private void BillingNotSupportedEvent(string exception)
-    {
-        Debug.Log($"CafeBazaar - Init - GetError : {exception}");
-
-        state = false;
-    }
-
-    private void BillingSupportedEvent()
-    {
         Debug.Log("CafeBazaar - Init - Succeed");
-
         state = true;
-        SetEvents();
         FindPendingPurchases();
     }
 
@@ -74,7 +61,6 @@ public class CafeBazaar : Marketplace
         }
 
         Debug.Log("CafeBazaar - SkuDetails");
-
         bool callQuerySkuDetails = false;
         foreach (var sku in _SKU)
         {
@@ -86,7 +72,7 @@ public class CafeBazaar : Marketplace
 
         if (callQuerySkuDetails)
         {
-            BazaarIAB.querySkuDetails(_SKU);
+            _ = payment.GetSkuDetails(_SKU, SKUDetails.Type.inApp, SkuDetailsFinished);
         }
         else
         {
@@ -94,17 +80,22 @@ public class CafeBazaar : Marketplace
         }
     }
 
-
-    private void SkuDetailsSucceededEvent(List<BazaarSkuInfo> _skuInfo)
+    private void SkuDetailsFinished(Result<List<SKUDetails>> result)
     {
+        if (result.status != Status.Success || result.data == null)
+        {
+            SkuDetailsFailedEvent(result.message);
+            return;
+        }
+
         Debug.Log("CafeBazaar - SkuDetailsSucceededEvent");
-        foreach (var sku in _skuInfo)
+        foreach (var sku in result.data)
         {
             SkuDetailsSucceedData skuDetails = new SkuDetailsSucceedData();
-            skuDetails.productId = sku.ProductId;
+            skuDetails.productId = sku.sku;
             skuDetails.priceType = config.priceType;
-            skuDetails.price = GetSkuPrice(sku.Price);
-            int skuIndex = skuDetailsSucceedData.FindIndex(x => x.productId == sku.ProductId);
+            skuDetails.price = GetSkuPrice(sku.price);
+            int skuIndex = skuDetailsSucceedData.FindIndex(x => x.productId == sku.sku);
             if (skuIndex == -1)
             {
                 skuDetailsSucceedData.Add(skuDetails);
@@ -139,22 +130,30 @@ public class CafeBazaar : Marketplace
         }
 
         Debug.Log($"CafeBazaar - PurchaseProduct : {_SKU}");
-        BazaarIAB.purchaseProduct(_SKU);
+        _ = payment.Purchase(_SKU, SKUDetails.Type.inApp, null, PurchaseFinished);
     }
 
-    private void PurchaseProductSucceededEvent(BazaarPurchase _purchase)
+    private void PurchaseFinished(Result<PurchaseInfo> result)
     {
+        if (result.status != Status.Success || result.data == null)
+        {
+            PurchaseProductFailedEvent(result.status == Status.Canceled ? "Canceled" : result.message);
+            return;
+        }
+
         Debug.Log("CafeBazaar - PurchaseProductSucceededEvent");
+        owned.Keep(result.data);
 
         PurchaseProductSucceedData purchaseSucceedData = new PurchaseProductSucceedData();
-        purchaseSucceedData.productId = _purchase.ProductId;
-        purchaseSucceedData.purchaseToken = _purchase.PurchaseToken;
+        purchaseSucceedData.productId = result.data.productId;
+        purchaseSucceedData.purchaseToken = result.data.purchaseToken;
         PurchaseProductSucceed?.Invoke(purchaseSucceedData);
     }
 
     private void PurchaseProductFailedEvent(string exception)
     {
         Debug.Log($"CafeBazaar - PurchaseProductFailedEvent : {exception}");
+
         PurchaseProductFailed?.Invoke(exception);
     }
 
@@ -168,15 +167,35 @@ public class CafeBazaar : Marketplace
 
         Debug.Log($"CafeBazaar - ConsumeProduct : {_SKU}");
 
-        BazaarIAB.consumeProduct(_SKU);
+        if (owned.TryTake(_SKU, out PurchaseInfo purchase))
+        {
+            Consume(purchase);
+            return;
+        }
+
+        if (owned.AskConsume(_SKU))
+            _ = payment.GetPurchases(SKUDetails.Type.inApp, PurchasesFinished);
     }
 
-    private void ConsumePurchaseSucceededEvent(BazaarPurchase _consumePurchase)
+    private void Consume(PurchaseInfo purchase)
     {
+        _ = payment.Consume(purchase.purchaseToken, result => ConsumeFinished(purchase, result));
+    }
+
+    private void ConsumeFinished(PurchaseInfo purchase, Result<bool> result)
+    {
+        if (result.status != Status.Success)
+        {
+            owned.Keep(purchase);
+            ConsumePurchaseFailedEvent(result.message);
+            return;
+        }
+
         Debug.Log("CafeBazaar - ConsumePurchaseSucceededEvent");
+
         ConsumeProductSucceedData consumeProductSucceedData = new ConsumeProductSucceedData();
-        consumeProductSucceedData.productId = _consumePurchase.ProductId;
-        consumeProductSucceedData.purchaseToken = _consumePurchase.PurchaseToken;
+        consumeProductSucceedData.productId = purchase.productId;
+        consumeProductSucceedData.purchaseToken = purchase.purchaseToken;
         ConsumeProductSucceed?.Invoke(consumeProductSucceedData);
     }
 
@@ -197,8 +216,8 @@ public class CafeBazaar : Marketplace
 
         Debug.Log($"CafeBazaar - QueryPurchases");
 
-        if (query.AskRestore())
-            BazaarIAB.queryPurchases();
+        if (owned.AskRestore())
+            _ = payment.GetPurchases(SKUDetails.Type.inApp, PurchasesFinished);
     }
 
     public override void FindPendingPurchases()
@@ -208,46 +227,39 @@ public class CafeBazaar : Marketplace
 
         Debug.Log($"CafeBazaar - FindPendingPurchases");
 
-        if (query.AskPending())
-            BazaarIAB.queryPurchases();
+        if (owned.AskPending())
+            _ = payment.GetPurchases(SKUDetails.Type.inApp, PurchasesFinished);
     }
 
-    private void QueryPurchasesSucceededEvent(List<BazaarPurchase> _purchases)
+    private void PurchasesFinished(Result<List<PurchaseInfo>> result)
     {
+        if (result.status != Status.Success || result.data == null)
+        {
+            QueryPurchasesFailedEvent(result.message);
+            return;
+        }
+
         Debug.Log("CafeBazaar - QueryPurchasesSucceededEvent");
 
-        MarketplaceQueryAnswer answer = query.Finish();
-        foreach (var purchase in _purchases)
-        {
-            if (!answer.ReportsPending(purchase.ProductId))
-                continue;
-            PurchaseProductSucceedData pending = new PurchaseProductSucceedData();
-            pending.productId = purchase.ProductId;
-            pending.purchaseToken = purchase.PurchaseToken;
+        MarketplaceQueryResult<PurchaseInfo> answer = owned.QuerySucceeded(result.data);
+        foreach (PurchaseInfo purchase in answer.consumes)
+            Consume(purchase);
+        foreach (string sku in answer.failedConsumes)
+            ConsumePurchaseFailedEvent("Product Is Not Pending");
+        foreach (PurchaseProductSucceedData pending in answer.pending)
             PendingPurchaseFound?.Invoke(pending);
-        }
-
-        if (!answer.restore)
-            return;
-
-        List<QueryPurchasesSucceedData> queryPurchasesSucceedData = new List<QueryPurchasesSucceedData>();
-        foreach (var purchase in _purchases)
-        {
-            QueryPurchasesSucceedData queryPurchases = new QueryPurchasesSucceedData();
-            queryPurchases.productId = purchase.ProductId;
-            queryPurchases.purchaseToken = purchase.PurchaseToken;
-            queryPurchasesSucceedData.Add(queryPurchases);
-        }
-
-        QueryPurchasesSucceed?.Invoke(queryPurchasesSucceedData);
+        if (answer.restore != null)
+            QueryPurchasesSucceed?.Invoke(answer.restore);
     }
 
     private void QueryPurchasesFailedEvent(string exception)
     {
         Debug.Log($"CafeBazaar - QueryPurchasesFailedEvent : {exception}");
 
-        MarketplaceQueryAnswer answer = query.Finish();
-        if (answer.restore)
+        MarketplaceQueryResult<PurchaseInfo> answer = owned.QueryFailed();
+        foreach (string sku in answer.failedConsumes)
+            ConsumePurchaseFailedEvent(exception);
+        if (answer.restoreFailed)
             QueryPurchasesFailed?.Invoke(exception);
     }
 
@@ -292,16 +304,8 @@ public class CafeBazaar : Marketplace
 
     protected override void DestroyEvents()
     {
-        IABEventManager.billingSupportedEvent -= BillingSupportedEvent;
-        IABEventManager.billingNotSupportedEvent -= BillingNotSupportedEvent;
-        IABEventManager.querySkuDetailsSucceededEvent -= SkuDetailsSucceededEvent;
-        IABEventManager.querySkuDetailsFailedEvent -= SkuDetailsFailedEvent;
-        IABEventManager.purchaseSucceededEvent -= PurchaseProductSucceededEvent;
-        IABEventManager.purchaseFailedEvent -= PurchaseProductFailedEvent;
-        IABEventManager.consumePurchaseSucceededEvent -= ConsumePurchaseSucceededEvent;
-        IABEventManager.consumePurchaseFailedEvent -= ConsumePurchaseFailedEvent;
-        IABEventManager.queryPurchasesSucceededEvent -= QueryPurchasesSucceededEvent;
-        IABEventManager.queryPurchasesFailedEvent -= QueryPurchasesFailedEvent;
+        if (payment != null)
+            payment.Disconnect();
     }
 
     public override void CheckForUpdate(Action<MarketUpdateResult> callback)

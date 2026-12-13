@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 public class PurchaseDelivery
 {
     public event Action<PendingPurchase> Changed;
     public Action<PendingPurchase, Action, Action> CheckOnServer;
     public Action<PendingPurchase> GiveRewards;
+    public Func<string> LoadQueue;
+    public Action<string> SaveQueue;
 
     private readonly List<PendingPurchase> pendingPurchases = new List<PendingPurchase>();
     private readonly List<string> knownTokens = new List<string>();
@@ -49,8 +52,35 @@ public class PurchaseDelivery
 
         knownTokens.Add(purchaseData.purchaseToken);
         pendingPurchases.Add(pending);
+        Write();
         SendNext();
         return pending;
+    }
+
+    public void Restore()
+    {
+        string json = LoadQueue?.Invoke();
+        if (string.IsNullOrEmpty(json))
+            return;
+
+        PurchaseDeliverySave save = JsonUtility.FromJson<PurchaseDeliverySave>(json);
+        if (save == null || save.purchases == null)
+            return;
+
+        foreach (SavedPurchase saved in save.purchases)
+        {
+            if (!PurchaseDeliveryRule.IsNewPurchase(knownTokens, saved.purchaseToken))
+                continue;
+            knownTokens.Add(saved.purchaseToken);
+            pendingPurchases.Add(new PendingPurchase
+            {
+                purchaseData = new PurchaseProductSucceedData { productId = saved.productId, purchaseToken = saved.purchaseToken },
+                price = saved.price,
+                consumed = saved.consumed
+            });
+        }
+
+        SendNext();
     }
 
     public void Retry(PendingPurchase pending)
@@ -83,7 +113,9 @@ public class PurchaseDelivery
         if (current == null)
             return;
 
-        if (CheckOnServer != null)
+        if (current.consumed)
+            Delivered();
+        else if (CheckOnServer != null)
             CheckOnServer(current, Consume, Failed);
         else
             Consume();
@@ -98,6 +130,8 @@ public class PurchaseDelivery
     {
         PendingPurchase pending = current;
         current = null;
+        pending.consumed = true;
+        Write();
         pending.state = PurchaseDeliveryState.Delivered;
         pendingPurchases.Remove(pending);
         Changed?.Invoke(pending);
@@ -105,6 +139,7 @@ public class PurchaseDelivery
             pending.onDelivered();
         else
             GiveRewards?.Invoke(pending);
+        Write();
         SendNext();
     }
 
@@ -123,5 +158,25 @@ public class PurchaseDelivery
         }
         Changed?.Invoke(pending);
         SendNext();
+    }
+
+    private void Write()
+    {
+        if (SaveQueue == null)
+            return;
+
+        PurchaseDeliverySave save = new PurchaseDeliverySave();
+        foreach (PendingPurchase pending in pendingPurchases)
+        {
+            save.purchases.Add(new SavedPurchase
+            {
+                productId = pending.purchaseData.productId,
+                purchaseToken = pending.purchaseData.purchaseToken,
+                price = pending.price,
+                consumed = pending.consumed
+            });
+        }
+
+        SaveQueue(JsonUtility.ToJson(save));
     }
 }

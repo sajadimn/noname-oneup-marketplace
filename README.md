@@ -20,7 +20,7 @@ Add these to `Packages/manifest.json` before this package, or it cannot compile:
 ## Android files and build configs
 Two folders hold files that must not be in the game all the time, so Unity must ignore them. Their names end in `~`, which Unity does not import.
 
-- `Stores~` (inside this package): the Android files of each store. A build copies only the chosen store into `Assets/Plugins/Android/Market`, and the build restores the project afterwards. Only CafeBazaar and MyKet builds need this (`hasMarketFile` on). ZarinPal and Google Play have no market files. `Stores~/CafeBazaar` holds the Bazaar jar and its manifest. `Stores~/MyKet` holds only `MyketBilling.txt`, which marks a Myket build (see below). `Stores~/ZarinPal` holds the manifest template the package fills from `ZarinPalConfig`.
+- `Stores~` (inside this package): the Android files of each store. A build copies only the chosen store into `Assets/Plugins/Android/Market`, and the build restores the project afterwards. Only CafeBazaar and MyKet builds need this (`hasMarketFile` on). ZarinPal and Google Play have no market files. `Stores~/CafeBazaar` holds Bazaar's Unity bridge `PoolakeyBridge.aar` and `BazaarBilling.txt`, which marks a Bazaar build (see below). `Stores~/MyKet` holds only `MyketBilling.txt`, which marks a Myket build (see below). `Stores~/ZarinPal` holds the manifest template the package fills from `ZarinPalConfig`.
 - `Market~` (in your project, `Assets/Settings/BuildPipeline/Market~`, created by the build pipeline package): the game's own `AndroidManifest.xml` for store builds, kept out of `Assets/Plugins/Android` until a build copies it there. Every store config points at it with `manifestPath`.
 
 The package sets these build config paths itself when it is imported and whenever a config in `Assets/Settings/BuildPipeline` is imported (menu `OneUp/Marketplace/Set Build Config Paths` does it by hand). `CafeBazaar*` and `MyKet*` configs get `marketFilesPath` = `Packages/noname-oneup-marketplace/Stores~/<Store>`. `CafeBazaar*`, `MyKet*`, `ZarinPal*` and `GooglePlay*` configs get `manifestPath` = `Assets/Settings/BuildPipeline/Market~/AndroidManifest.xml`. The `Packages/...` form matters: a tarball package is unpacked to `Library/PackageCache/<name>@<hash>`, and the hash is different on every computer, so that path breaks builds elsewhere. An empty value, or an old `Library/PackageCache/...` path, is replaced; any other value you set is kept. The build pipeline turns `Packages/...` into the real folder on each computer.
@@ -34,6 +34,16 @@ Myket ships its billing as the Gradle library `ir.myket:billing-unity` ([Myket d
 Your Gradle templates and `proguard-user.txt` stay as they are; remove old `com.myket` keep rules and Myket manifest lines from them. The library needs internet access to Myket's Maven repository at build time. It also brings a web payment fallback and Google's advertising ID library.
 
 Myket consumes with the purchase object. `MyKet` keeps each purchase from a buy or a purchase query, so `SendConsume(sku, ...)` works as before; a SKU it has not kept is looked up with a purchase query first.
+
+## Cafe Bazaar billing
+Cafe Bazaar's billing is the Poolakey library ([Poolakey](https://github.com/cafebazaar/Poolakey), Unity bridge from [PoolakeyUnitySdk](https://github.com/cafebazaar/PoolakeyUnitySdk)). Its C# scripts (namespace `Bazaar`) are in the package and the bridge is in `Stores~/CafeBazaar`. The library declares its own activity, permission and queries, so a Bazaar build needs no manifest and no jar. When `Assets/Plugins/Android/Market` holds `BazaarBilling.txt`, `BazaarGradleBuildStep` edits only Unity's generated Gradle project:
+- `settings.gradle`: the `https://jitpack.io` repository
+- launcher `build.gradle`: `implementation 'com.github.cafebazaar.Poolakey:poolakey:<bazaarPoolakey>'` and `implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:<bazaarKotlin>'`
+- `unityLibrary/proguard-unity.txt`: the Bazaar keep rules
+
+The build needs internet access to JitPack. Remove old Bazaar manifest lines (`billing.service`, `BazaarIABProxyActivity`, `PAY_THROUGH_BAZAAR`) and old Bazaar keep rules from your project. `CafeBazaarConfig.key` is the RSA key from the Bazaar panel, as before. Bazaar consumes with the purchase token; `CafeBazaar` keeps each purchase from a buy or a purchase query, so `SendConsume(sku, ...)` works as before.
+
+Myket and Bazaar keep purchases in `MarketplaceOwnedPurchases<T>`, a plain class that turns one store query into consumes, pending reports and the restore list.
 
 ZarinPal returns to the game with a deep link. Set `callbackScheme`, `callbackHost` and `callbackActivity` in `ZarinPalConfig`. The package fills the ZarinPal manifest from `Stores~/ZarinPal` before each build, and saving the config updates the current copy. With an empty callback the link is left out.
 
@@ -60,6 +70,18 @@ MarketplaceManager.Instance.FindPendingPurchases();
 ```
 
 Google Play sends unconsumed purchases again by itself. Myket and Cafe Bazaar keep them owned but never send them, so their stores run a purchase query and report each one; every found purchase goes to `PurchaseRecovered`. They do it when billing is ready, and `PurchaseDeliveryManager` asks again in `Init`, on return to the app and when the internet comes back. The delivery queue skips a token it already has, so a purchase is delivered once. Restore, consume and pending lookups share one store query (`MarketplacePurchaseQuery`); a lookup is not reported as a restore.
+
+✅️ Saved delivery queue
+
+`PurchaseDeliveryManager` saves every purchase in its queue (product, receipt, price, consumed) and removes it after the reward. `Init` restores the list: a purchase not consumed yet is checked and consumed again, one already consumed is rewarded at once. By default the list is a PlayerPrefs string (`PurchaseDeliveryManager.SaveKey`). To use your own save, set both before `Init`:
+```c#
+PurchaseDeliveryManager.Instance.LoadQueue = () => mySave.purchaseQueue;
+PurchaseDeliveryManager.Instance.SaveQueue = json => { mySave.purchaseQueue = json; Save(); };
+```
+
+✅️ Engine store (Editor only)
+
+Menu `OneUp/Marketplace/Engine Store`: Purchases Succeed, Purchases Fail, Consume Fails, Paid But Not Reported (the store keeps the purchase and reports it on the next `FindPendingPurchases`, as after a killed app), and Off. While a mode is on, the Editor uses `EngineMarketplace` (prices 1000) for every store type; `Find Pending Purchases` asks for found purchases in play mode. Player builds always use the real store. The mode is kept in EditorPrefs (`MarketplaceEngineStore.ModeKey`).
 
 ✅️ Deliver purchases with retries
 ```c#

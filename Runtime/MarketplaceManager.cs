@@ -103,6 +103,9 @@ public class MarketplaceManager : MonoSingleton<MarketplaceManager>
 
     private static Marketplace CreateStore(MarketplaceType type)
     {
+        if (MarketplaceEngineStore.IsOn)
+            return new GameObject("EngineStore").AddComponent<EngineMarketplace>();
+
         switch (type)
         {
 #if UNITY_ANDROID

@@ -9,6 +9,6 @@ public class ZarinPalManifestBuildStep : IPreprocessBuildWithReport
     public void OnPreprocessBuild(BuildReport report)
     {
         if (report.summary.platform == BuildTarget.Android)
-            ZarinPalManifest.FillInFolder(ZarinPalManifest.CurrentMarketFolder);
+            ZarinPalManifest.FillInFolder(MarketGradle.CurrentMarketFolder);
     }
 }

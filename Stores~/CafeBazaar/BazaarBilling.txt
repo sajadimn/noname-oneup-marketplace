@@ -1,0 +1,1 @@
+Bazaar build: BazaarGradleBuildStep adds com.github.cafebazaar.Poolakey:poolakey to the generated Gradle project.
