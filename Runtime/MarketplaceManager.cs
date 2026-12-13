@@ -133,6 +133,18 @@ public class MarketplaceManager : MonoSingleton<MarketplaceManager>
         marketplace.ConsumeProductFailed += ConsumeProductFailed;
         marketplace.QueryPurchasesSucceed += QueryPurchasesSucceed;
         marketplace.QueryPurchasesFailed += QueryPurchasesFailed;
+        marketplace.PendingPurchaseFound += PendingPurchaseFound;
+    }
+
+    public void FindPendingPurchases()
+    {
+        if (marketplace != null)
+            marketplace.FindPendingPurchases();
+    }
+
+    private void PendingPurchaseFound(PurchaseProductSucceedData purchaseProductSucceedData)
+    {
+        PurchaseRecovered?.Invoke(purchaseProductSucceedData);
     }
 
     public Marketplace GetCurrentMarketplace()

@@ -73,6 +73,18 @@ public enum ZarinPalPaymentResult
     Failed = 2
 }
 
+public class MarketplaceQueryAnswer
+{
+    public bool restore;
+    public bool pending;
+    public List<string> consumes = new List<string>();
+
+    public bool ReportsPending(string sku)
+    {
+        return pending && !consumes.Contains(sku);
+    }
+}
+
 public class MarketplaceOperation
 {
     public string sku;

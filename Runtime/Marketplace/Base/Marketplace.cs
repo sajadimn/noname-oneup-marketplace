@@ -30,6 +30,12 @@ public abstract class Marketplace : MonoSingleton<Marketplace>
     public abstract void QueryPurchases();
     public Action<List<QueryPurchasesSucceedData>> QueryPurchasesSucceed;
     public Action<string> QueryPurchasesFailed;
+    public Action<PurchaseProductSucceedData> PendingPurchaseFound;
+
+    public virtual void FindPendingPurchases()
+    {
+    }
+
     protected List<SkuDetailsSucceedData> skuDetailsSucceedData = new List<SkuDetailsSucceedData>();
     public abstract void CheckForUpdate(Action<MarketUpdateResult> callback);
 

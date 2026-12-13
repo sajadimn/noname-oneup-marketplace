@@ -57,6 +57,7 @@ public class PurchaseDeliveryManager : MonoSingleton<PurchaseDeliveryManager>
         MarketplaceManager.Instance.PurchaseRecovered += RecoverPurchase;
         reachability = Application.internetReachability;
         StartCoroutine(CheckReachability());
+        MarketplaceManager.Instance.FindPendingPurchases();
     }
 
     protected override void OnDestroySingleton()
@@ -102,8 +103,12 @@ public class PurchaseDeliveryManager : MonoSingleton<PurchaseDeliveryManager>
 
     private void OnApplicationPause(bool pause)
     {
-        if (!pause && delivery != null)
+        if (pause)
+            return;
+        if (delivery != null)
             delivery.RetryAll();
+        if (isInitialized)
+            MarketplaceManager.Instance.FindPendingPurchases();
     }
 
     private IEnumerator CheckReachability()
@@ -113,7 +118,10 @@ public class PurchaseDeliveryManager : MonoSingleton<PurchaseDeliveryManager>
             yield return new WaitForSecondsRealtime(Config.internetCheckSeconds);
             NetworkReachability now = Application.internetReachability;
             if (reachability == NetworkReachability.NotReachable && now != NetworkReachability.NotReachable)
+            {
                 Delivery.RetryAll();
+                MarketplaceManager.Instance.FindPendingPurchases();
+            }
             reachability = now;
         }
     }
