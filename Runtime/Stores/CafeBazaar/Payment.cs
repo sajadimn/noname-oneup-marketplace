@@ -38,33 +38,13 @@ namespace Bazaar.Poolakey
                 bridge.Call("disconnect");
             }
         }
-        public async Task<Result<List<SKUDetails>>> GetSkuDetails(IEnumerable<string> productIds, SKUDetails.Type type = SKUDetails.Type.all, Action<Result<List<SKUDetails>>> onComplete = null)
+        public static string ProductIds(IEnumerable<string> productIds)
         {
-            var result = Result<List<SKUDetails>>.GetDefault();
-            if (isAndroid)
-            {
-                var callback = new SKUDetailsCallbackProxy();
-                bridge.Call("getSkuDetails", type.ToString(), productIds, callback);
-                result = await callback.taskCompletionSource.Task;
-
-                if (result.status == Status.Success)
-                {
-                    var trialSubscription = result.data.Find(x => x.sku == "trial_subscription");
-                    if (trialSubscription != null)
-                    {
-                        var trialCallback = new TrialSubscriptionCallbackProxy(trialSubscription);
-                        bridge.Call("checkTrialSubscriptionState", trialCallback);
-                        var trialResult = await trialCallback.taskCompletionSource.Task;
-                        trialSubscription = trialResult.data;
-                    }
-                }
-            }
-            else
-            {
-                await Task.Delay(1);
-            }
-            onComplete?.Invoke(result);
-            return result;
+            return string.Join(",", productIds);
+        }
+        public Task<Result<List<SKUDetails>>> GetSkuDetails(IEnumerable<string> productIds, SKUDetails.Type type = SKUDetails.Type.all, Action<Result<List<SKUDetails>>> onComplete = null)
+        {
+            return GetSkuDetails(ProductIds(productIds), type, onComplete);
         }
         public async Task<Result<List<SKUDetails>>> GetSkuDetails(string productIds, SKUDetails.Type type = SKUDetails.Type.all, Action<Result<List<SKUDetails>>> onComplete = null)
         {
