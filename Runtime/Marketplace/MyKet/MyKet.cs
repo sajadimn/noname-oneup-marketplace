@@ -12,7 +12,7 @@ public class MyKet : Marketplace
     private MyKetConfig config;
     private bool state = false;
     private string authToken;
-    private string consumeAfterQuery;
+    private readonly MarketplacePurchaseQuery query = new MarketplacePurchaseQuery();
     private readonly MarketplacePendingProducts<MyketPurchase> purchases = new MarketplacePendingProducts<MyketPurchase>();
 
     public override void Init(MarketplaceConfig _config)
@@ -64,6 +64,7 @@ public class MyKet : Marketplace
 
         state = true;
         SetEvents();
+        FindPendingPurchases();
     }
 
     public override void SkuDetails(string[] _SKU)
@@ -175,16 +176,14 @@ public class MyKet : Marketplace
             return;
         }
 
-        consumeAfterQuery = _SKU;
-        MyketIAB.queryPurchases();
+        if (query.AskConsume(_SKU))
+            MyketIAB.queryPurchases();
     }
 
-    private void ConsumeAfterQuery()
+    private void ConsumeAfterQuery(string _SKU)
     {
-        string sku = consumeAfterQuery;
-        consumeAfterQuery = null;
-        if (purchases.TryTake(sku, out MyketPurchase purchase))
-            MyketIAB.consumeProduct(sku, purchase);
+        if (purchases.TryTake(_SKU, out MyketPurchase purchase))
+            MyketIAB.consumeProduct(_SKU, purchase);
         else
             ConsumePurchaseFailedEvent("Product Is Not Pending");
     }
@@ -210,13 +209,25 @@ public class MyKet : Marketplace
     {
         if (state == false)
         {
-            QueryPurchasesFailedEvent("State Is False");
+            QueryPurchasesFailed?.Invoke("State Is False");
             return;
         }
 
         Debug.Log($"MyKet - QueryPurchases");
 
-        MyketIAB.queryPurchases();
+        if (query.AskRestore())
+            MyketIAB.queryPurchases();
+    }
+
+    public override void FindPendingPurchases()
+    {
+        if (state == false)
+            return;
+
+        Debug.Log($"MyKet - FindPendingPurchases");
+
+        if (query.AskPending())
+            MyketIAB.queryPurchases();
     }
 
     private void QueryPurchasesSucceededEvent(List<MyketPurchase> _purchases)
@@ -226,11 +237,21 @@ public class MyKet : Marketplace
         foreach (var purchase in _purchases)
             purchases.Add(purchase.ProductId, purchase);
 
-        if (consumeAfterQuery != null)
+        MarketplaceQueryAnswer answer = query.Finish();
+        foreach (string sku in answer.consumes)
+            ConsumeAfterQuery(sku);
+        foreach (var purchase in _purchases)
         {
-            ConsumeAfterQuery();
-            return;
+            if (!answer.ReportsPending(purchase.ProductId))
+                continue;
+            PurchaseProductSucceedData pending = new PurchaseProductSucceedData();
+            pending.productId = purchase.ProductId;
+            pending.purchaseToken = purchase.PurchaseToken;
+            PendingPurchaseFound?.Invoke(pending);
         }
+
+        if (!answer.restore)
+            return;
 
         List<QueryPurchasesSucceedData> queryPurchasesSucceedData = new List<QueryPurchasesSucceedData>();
         foreach (var purchase in _purchases)
@@ -248,14 +269,11 @@ public class MyKet : Marketplace
     {
         Debug.Log($"MyKet - QueryPurchasesFailedEvent : {exception}");
 
-        if (consumeAfterQuery != null)
-        {
-            consumeAfterQuery = null;
+        MarketplaceQueryAnswer answer = query.Finish();
+        foreach (string sku in answer.consumes)
             ConsumePurchaseFailedEvent(exception);
-            return;
-        }
-
-        QueryPurchasesFailed?.Invoke(exception);
+        if (answer.restore)
+            QueryPurchasesFailed?.Invoke(exception);
     }
 
     public override void Rate()

@@ -11,6 +11,7 @@ public class CafeBazaar : Marketplace
 {
     private CafeBazaarConfig config;
     private bool state = false;
+    private readonly MarketplacePurchaseQuery query = new MarketplacePurchaseQuery();
 
     public override void Init(MarketplaceConfig _config)
     {
@@ -61,6 +62,7 @@ public class CafeBazaar : Marketplace
 
         state = true;
         SetEvents();
+        FindPendingPurchases();
     }
 
     public override void SkuDetails(string[] _SKU)
@@ -189,18 +191,44 @@ public class CafeBazaar : Marketplace
     {
         if (state == false)
         {
-            QueryPurchasesFailedEvent("State Is False");
+            QueryPurchasesFailed?.Invoke("State Is False");
             return;
         }
 
         Debug.Log($"CafeBazaar - QueryPurchases");
 
-        BazaarIAB.queryPurchases();
+        if (query.AskRestore())
+            BazaarIAB.queryPurchases();
+    }
+
+    public override void FindPendingPurchases()
+    {
+        if (state == false)
+            return;
+
+        Debug.Log($"CafeBazaar - FindPendingPurchases");
+
+        if (query.AskPending())
+            BazaarIAB.queryPurchases();
     }
 
     private void QueryPurchasesSucceededEvent(List<BazaarPurchase> _purchases)
     {
         Debug.Log("CafeBazaar - QueryPurchasesSucceededEvent");
+
+        MarketplaceQueryAnswer answer = query.Finish();
+        foreach (var purchase in _purchases)
+        {
+            if (!answer.ReportsPending(purchase.ProductId))
+                continue;
+            PurchaseProductSucceedData pending = new PurchaseProductSucceedData();
+            pending.productId = purchase.ProductId;
+            pending.purchaseToken = purchase.PurchaseToken;
+            PendingPurchaseFound?.Invoke(pending);
+        }
+
+        if (!answer.restore)
+            return;
 
         List<QueryPurchasesSucceedData> queryPurchasesSucceedData = new List<QueryPurchasesSucceedData>();
         foreach (var purchase in _purchases)
@@ -218,7 +246,9 @@ public class CafeBazaar : Marketplace
     {
         Debug.Log($"CafeBazaar - QueryPurchasesFailedEvent : {exception}");
 
-        QueryPurchasesFailed?.Invoke(exception);
+        MarketplaceQueryAnswer answer = query.Finish();
+        if (answer.restore)
+            QueryPurchasesFailed?.Invoke(exception);
     }
 
     public override void Rate()

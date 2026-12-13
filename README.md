@@ -54,6 +54,13 @@ MarketplaceManager.Instance.RestorePurchases(GiveRewards, OnError);
 
 Only one purchase or consume runs at a time. A late success after a timeout goes to `PurchaseRecovered`.
 
+✅️ Find purchases paid but not consumed
+```c#
+MarketplaceManager.Instance.FindPendingPurchases();
+```
+
+Google Play sends unconsumed purchases again by itself. Myket and Cafe Bazaar keep them owned but never send them, so their stores run a purchase query and report each one; every found purchase goes to `PurchaseRecovered`. They do it when billing is ready, and `PurchaseDeliveryManager` asks again in `Init`, on return to the app and when the internet comes back. The delivery queue skips a token it already has, so a purchase is delivered once. Restore, consume and pending lookups share one store query (`MarketplacePurchaseQuery`); a lookup is not reported as a restore.
+
 ✅️ Deliver purchases with retries
 ```c#
 PurchaseDeliveryManager.Instance.Init();
