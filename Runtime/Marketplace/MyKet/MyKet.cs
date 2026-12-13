@@ -12,6 +12,8 @@ public class MyKet : Marketplace
     private MyKetConfig config;
     private bool state = false;
     private string authToken;
+    private string consumeAfterQuery;
+    private readonly MarketplacePendingProducts<MyketPurchase> purchases = new MarketplacePendingProducts<MyketPurchase>();
 
     public override void Init(MarketplaceConfig _config)
     {
@@ -142,6 +144,7 @@ public class MyKet : Marketplace
     private void PurchaseProductSucceededEvent(MyketPurchase _purchase)
     {
         Debug.Log("MyKet - PurchaseProductSucceededEvent");
+        purchases.Add(_purchase.ProductId, _purchase);
 
         PurchaseProductSucceedData purchaseSucceedData = new PurchaseProductSucceedData();
         purchaseSucceedData.productId = _purchase.ProductId;
@@ -166,7 +169,24 @@ public class MyKet : Marketplace
 
         Debug.Log($"MyKet - ConsumeProduct : {_SKU}");
 
-        MyketIAB.consumeProduct(_SKU);
+        if (purchases.TryTake(_SKU, out MyketPurchase purchase))
+        {
+            MyketIAB.consumeProduct(_SKU, purchase);
+            return;
+        }
+
+        consumeAfterQuery = _SKU;
+        MyketIAB.queryPurchases();
+    }
+
+    private void ConsumeAfterQuery()
+    {
+        string sku = consumeAfterQuery;
+        consumeAfterQuery = null;
+        if (purchases.TryTake(sku, out MyketPurchase purchase))
+            MyketIAB.consumeProduct(sku, purchase);
+        else
+            ConsumePurchaseFailedEvent("Product Is Not Pending");
     }
 
     private void ConsumePurchaseSucceededEvent(MyketPurchase _consumePurchase)
@@ -203,6 +223,15 @@ public class MyKet : Marketplace
     {
         Debug.Log("MyKet - QueryPurchasesSucceededEvent");
 
+        foreach (var purchase in _purchases)
+            purchases.Add(purchase.ProductId, purchase);
+
+        if (consumeAfterQuery != null)
+        {
+            ConsumeAfterQuery();
+            return;
+        }
+
         List<QueryPurchasesSucceedData> queryPurchasesSucceedData = new List<QueryPurchasesSucceedData>();
         foreach (var purchase in _purchases)
         {
@@ -218,6 +247,13 @@ public class MyKet : Marketplace
     private void QueryPurchasesFailedEvent(string exception)
     {
         Debug.Log($"MyKet - QueryPurchasesFailedEvent : {exception}");
+
+        if (consumeAfterQuery != null)
+        {
+            consumeAfterQuery = null;
+            ConsumePurchaseFailedEvent(exception);
+            return;
+        }
 
         QueryPurchasesFailed?.Invoke(exception);
     }

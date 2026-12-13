@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 #if UNITY_ANDROID
@@ -19,7 +18,7 @@ namespace MyketPlugin
                 return;
 
             // Get the plugin instance
-            using (var pluginClass = new AndroidJavaClass("com.myket.MyketIABPlugin"))
+            using (var pluginClass = new AndroidJavaClass("ir.myket.billingclient.MyketIABPlugin"))
                 mPlugin = pluginClass.CallStatic<AndroidJavaObject>("instance");
         }
 
@@ -109,23 +108,42 @@ namespace MyketPlugin
         }
 
 
+        private static AndroidJavaObject createJavaPurchase(MyketPurchase purchase)
+        {
+            if (purchase == null)
+                return null;
+
+            string itemType = purchase.Type;
+            return new AndroidJavaObject("ir.myket.billingclient.util.Purchase", itemType, purchase.OriginalJson ?? string.Empty, purchase.Signature ?? string.Empty);
+        }
+
         // Sends out a request to consume the product
-        public static void consumeProduct(string sku)
+        public static void consumeProduct(string sku, MyketPurchase purchase)
         {
             if (Application.platform != RuntimePlatform.Android)
                 return;
 
-            mPlugin.Call("consumeProduct", sku);
+            using (var javaPurchase = createJavaPurchase(purchase))
+            {
+                mPlugin.Call("consumeProduct", sku, javaPurchase);
+            }
         }
 
 
         // Sends out a request to consume all of the provided products
-        public static void consumeProducts(string[] skus)
+        public static void consumeProducts(string[] skus, MyketPurchase[] purchases)
         {
             if (Application.platform != RuntimePlatform.Android)
                 return;
 
-            mPlugin.Call("consumeProducts", new object[] { skus });
+            var count = purchases != null ? purchases.Length : 0;
+            var javaPurchases = new AndroidJavaObject[count];
+            for (int i = 0; i < count; i++)
+            {
+                javaPurchases[i] = createJavaPurchase(purchases[i]);
+            }
+
+            mPlugin.Call("consumeProducts", skus, javaPurchases);
         }
 
     }
