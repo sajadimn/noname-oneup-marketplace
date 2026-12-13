@@ -42,6 +42,16 @@ public static class MarketGradle
         return text + missing;
     }
 
+    public static string AddPackagingExcludes(string launcher, string[] paths)
+    {
+        string[] missing = paths.Where(path => !launcher.Contains($"excludes += ['{path}']")).ToArray();
+        if (missing.Length == 0)
+            return launcher;
+
+        string excludes = string.Concat(missing.Select(path => $"            excludes += ['{path}']\n"));
+        return launcher.TrimEnd('\n') + "\n\nandroid {\n    packaging {\n        resources {\n" + excludes + "        }\n    }\n}\n";
+    }
+
     public static string InsertAfter(string text, string pattern, string insert)
     {
         Match match = Regex.Match(text, pattern);

@@ -17,6 +17,11 @@ public static class MyketGradle
         new[] { "marketPermission", "ir.mservices.market.BILLING" },
     };
 
+    private static readonly string[] DuplicateResources =
+    {
+        "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+    };
+
     private static readonly string[] ProguardRules =
     {
         "-keep class ir.myket.billingclient.** { *; }",
@@ -37,7 +42,7 @@ public static class MyketGradle
 
         string root = Directory.GetParent(unityLibraryPath).FullName;
         MarketGradle.Edit(System.IO.Path.Combine(root, "settings.gradle"), AddRepository);
-        MarketGradle.Edit(System.IO.Path.Combine(root, "launcher", "build.gradle"), text => AddMarketValues(AddDependency(text, version)));
+        MarketGradle.Edit(System.IO.Path.Combine(root, "launcher", "build.gradle"), text => AddPackagingExcludes(AddMarketValues(AddDependency(text, version))));
         MarketGradle.Edit(System.IO.Path.Combine(unityLibraryPath, "proguard-unity.txt"), AddProguardRules);
         return true;
     }
@@ -61,6 +66,11 @@ public static class MyketGradle
             return launcher;
 
         return MarketGradle.InsertAfter(launcher, DefaultConfigBlock, values);
+    }
+
+    public static string AddPackagingExcludes(string launcher)
+    {
+        return MarketGradle.AddPackagingExcludes(launcher, DuplicateResources);
     }
 
     public static string AddProguardRules(string proguard)

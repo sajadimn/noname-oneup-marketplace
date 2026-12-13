@@ -28,7 +28,7 @@ The package sets these build config paths itself when it is imported and wheneve
 ## Myket billing
 Myket ships its billing as the Gradle library `ir.myket:billing-unity` ([Myket docs](https://myket.ir/docs/technical/iab/unity/)). The library declares its own permission, queries, activities and receiver, so a Myket build needs no manifest and no jar. When `Assets/Plugins/Android/Market` holds `MyketBilling.txt`, `MyketGradleBuildStep` edits only Unity's generated Gradle project:
 - `settings.gradle`: the `https://maven.myket.ir` repository
-- launcher `build.gradle`: `implementation 'ir.myket:billing-unity:<myketBilling>'` and the `marketApplicationId`, `marketBindAddress` and `marketPermission` placeholders
+- launcher `build.gradle`: `implementation 'ir.myket:billing-unity:<myketBilling>'` and the `marketApplicationId`, `marketBindAddress` and `marketPermission` placeholders, and a packaging exclude for `META-INF/versions/9/OSGI-INF/MANIFEST.MF`, which two of the library's dependencies (okhttp `logging-interceptor` and `jspecify`) both carry; without it the release resource merge fails
 - `unityLibrary/proguard-unity.txt`: the Myket keep rules
 
 Your Gradle templates and `proguard-user.txt` stay as they are; remove old `com.myket` keep rules and Myket manifest lines from them. The library needs internet access to Myket's Maven repository at build time. It also brings a web payment fallback and Google's advertising ID library.
