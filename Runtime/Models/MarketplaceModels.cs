@@ -231,3 +231,13 @@ public class ZarinpalPurchase
     public string ProductID;
     public string Authority;
 }
+
+public class PendingPurchase
+{
+    public PurchaseProductSucceedData purchaseData;
+    public float price;
+    public Action onDelivered;
+    public PurchaseDeliveryState state = PurchaseDeliveryState.Processing;
+    public int failedAttempts;
+    public bool isWaiting;
+}

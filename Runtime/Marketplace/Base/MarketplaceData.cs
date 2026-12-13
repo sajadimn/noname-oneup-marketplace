@@ -8,4 +8,6 @@ public class MarketplaceData : ScriptableObject
     public List<MarketplaceStoreData> marketplaces = new List<MarketplaceStoreData>();
     public Canvas loaderPrefab;
     public float showLoaderTimeOut = 5;
+    public float[] retryDelaySeconds = { 2f, 5f, 10f };
+    public float internetCheckSeconds = 1f;
 }
