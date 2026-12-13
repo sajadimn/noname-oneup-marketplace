@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class StoreConfigs : ScriptableObject
 {
-    public string projectName;
+    public string projectName = "";
     public string privacyURL = "";
     public string supportURL = "";
     public string supportMail = "";

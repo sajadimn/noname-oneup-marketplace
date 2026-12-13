@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class PurchaseDeliveryManager : MonoSingleton<PurchaseDeliveryManager>
 {
+    public const string SaveKey = "OneUp.Marketplace.PurchaseDelivery";
+
     private PurchaseDelivery delivery;
     private MarketplaceData config;
     private NetworkReachability reachability;
@@ -27,12 +29,32 @@ public class PurchaseDeliveryManager : MonoSingleton<PurchaseDeliveryManager>
         set => Delivery.GiveRewards = value;
     }
 
+    public Func<string> LoadQueue
+    {
+        get => Delivery.LoadQueue;
+        set => Delivery.LoadQueue = value;
+    }
+
+    public Action<string> SaveQueue
+    {
+        get => Delivery.SaveQueue;
+        set => Delivery.SaveQueue = value;
+    }
+
     private PurchaseDelivery Delivery
     {
         get
         {
             if (delivery == null)
+            {
                 delivery = new PurchaseDelivery(Consume, RetryLater, () => Config.retryDelaySeconds);
+                delivery.LoadQueue = () => PlayerPrefs.GetString(SaveKey, string.Empty);
+                delivery.SaveQueue = json =>
+                {
+                    PlayerPrefs.SetString(SaveKey, json);
+                    PlayerPrefs.Save();
+                };
+            }
             return delivery;
         }
     }
@@ -57,6 +79,7 @@ public class PurchaseDeliveryManager : MonoSingleton<PurchaseDeliveryManager>
         MarketplaceManager.Instance.PurchaseRecovered += RecoverPurchase;
         reachability = Application.internetReachability;
         StartCoroutine(CheckReachability());
+        Delivery.Restore();
         MarketplaceManager.Instance.FindPendingPurchases();
     }
 

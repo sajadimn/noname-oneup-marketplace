@@ -2,6 +2,15 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum TestStoreMode
+{
+    Off = 0,
+    Succeed = 1,
+    PurchaseFails = 2,
+    ConsumeFails = 3,
+    PurchaseNotReported = 4,
+}
+
 public enum MarketplaceType
 {
     Tester = -1,
@@ -71,6 +80,15 @@ public enum ZarinPalPaymentResult
     Ignored = 0,
     Paid = 1,
     Failed = 2
+}
+
+public class MarketplaceQueryResult<T>
+{
+    public List<T> consumes = new List<T>();
+    public List<string> failedConsumes = new List<string>();
+    public List<PurchaseProductSucceedData> pending = new List<PurchaseProductSucceedData>();
+    public List<QueryPurchasesSucceedData> restore;
+    public bool restoreFailed;
 }
 
 public class MarketplaceQueryAnswer
@@ -252,4 +270,20 @@ public class PendingPurchase
     public PurchaseDeliveryState state = PurchaseDeliveryState.Processing;
     public int failedAttempts;
     public bool isWaiting;
+    public bool consumed;
+}
+
+[Serializable]
+public class SavedPurchase
+{
+    public string productId;
+    public string purchaseToken;
+    public float price;
+    public bool consumed;
+}
+
+[Serializable]
+public class PurchaseDeliverySave
+{
+    public List<SavedPurchase> purchases = new List<SavedPurchase>();
 }
