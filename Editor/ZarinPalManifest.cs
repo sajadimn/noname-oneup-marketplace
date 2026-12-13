@@ -9,7 +9,6 @@ public static class ZarinPalManifest
     private const string ManifestFile = "Market.androidlib/AndroidManifest.xml";
     private const string TemplateFolder = "Stores~/ZarinPal/";
     private const string ManifestId = "com.oneup.marketplace.zarinpal";
-    public const string CurrentMarketFolder = "Assets/Plugins/Android/Market";
     private const string CallbackBlock = "(?s)<!--callback-->.*?<!--/callback-->";
 
     public static string TemplateFile =>

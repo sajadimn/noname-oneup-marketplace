@@ -8,7 +8,7 @@ public class BazaarGradleBuildStep : IPostGenerateGradleAndroidProject
     public void OnPostGenerateGradleAndroidProject(string path)
     {
         MarketplaceSdkVersions versions = MarketplaceSdkVersionsConfig.Load();
-        if (BazaarGradle.Apply(path, ZarinPalManifest.CurrentMarketFolder, versions.bazaarPoolakey, versions.bazaarKotlin))
+        if (BazaarGradle.Apply(path, MarketGradle.CurrentMarketFolder, versions.bazaarPoolakey, versions.bazaarKotlin))
             Debug.Log("BazaarGradleBuildStep - Bazaar billing added to the Gradle project");
     }
 }

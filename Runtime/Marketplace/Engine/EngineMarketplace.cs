@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 
-public class TestMarketplace : Marketplace
+public class EngineMarketplace : Marketplace
 {
     public const float Price = 1000f;
-    public const string PurchaseFailedMessage = "Test Store Purchase Failed";
-    public const string ConsumeFailedMessage = "Test Store Consume Failed";
-    public const string NotOwnedMessage = "Test Store Product Not Owned";
+    public const string PurchaseFailedMessage = "Engine Store Purchase Failed";
+    public const string ConsumeFailedMessage = "Engine Store Consume Failed";
+    public const string NotOwnedMessage = "Engine Store Product Not Owned";
 
     private MarketplaceConfig config;
     private readonly List<PurchaseProductSucceedData> owned = new List<PurchaseProductSucceedData>();
@@ -59,8 +59,8 @@ public class TestMarketplace : Marketplace
 
     public override void PurchaseProduct(string _SKU)
     {
-        TestStoreMode mode = MarketplaceTestStore.Mode;
-        if (mode == TestStoreMode.PurchaseFails)
+        EngineStoreMode mode = MarketplaceEngineStore.Mode;
+        if (mode == EngineStoreMode.PurchaseFails)
         {
             PurchaseProductFailed?.Invoke(PurchaseFailedMessage);
             return;
@@ -72,7 +72,7 @@ public class TestMarketplace : Marketplace
             purchaseToken = "test-" + Guid.NewGuid().ToString("N")
         };
         owned.Add(purchase);
-        if (mode == TestStoreMode.PurchaseNotReported)
+        if (mode == EngineStoreMode.PurchaseNotReported)
         {
             PurchaseProductFailed?.Invoke(PurchaseFailedMessage);
             return;
@@ -90,7 +90,7 @@ public class TestMarketplace : Marketplace
             return;
         }
 
-        if (MarketplaceTestStore.Mode == TestStoreMode.ConsumeFails)
+        if (MarketplaceEngineStore.Mode == EngineStoreMode.ConsumeFails)
         {
             ConsumeProductFailed?.Invoke(ConsumeFailedMessage);
             return;

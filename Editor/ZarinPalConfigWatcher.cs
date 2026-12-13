@@ -7,6 +7,6 @@ public class ZarinPalConfigWatcher : AssetPostprocessor
         string[] movedFromAssetPaths)
     {
         if (importedAssets.Any(ZarinPalManifest.IsConfig))
-            ZarinPalManifest.FillInFolder(ZarinPalManifest.CurrentMarketFolder);
+            ZarinPalManifest.FillInFolder(MarketGradle.CurrentMarketFolder);
     }
 }

@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 
 public static class MarketGradle
 {
+    public const string CurrentMarketFolder = "Assets/Plugins/Android/Market";
+
     private const string RepositoriesBlock = @"dependencyResolutionManagement\s*\{[^{}]*?repositories\s*\{[^\n]*\n";
     private const string DependenciesBlock = @"dependencies\s*\{[^\n]*\n";
 

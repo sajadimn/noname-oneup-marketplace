@@ -7,7 +7,7 @@ public class MyketGradleBuildStep : IPostGenerateGradleAndroidProject
 
     public void OnPostGenerateGradleAndroidProject(string path)
     {
-        if (MyketGradle.Apply(path, ZarinPalManifest.CurrentMarketFolder, MarketplaceSdkVersionsConfig.Load().myketBilling))
+        if (MyketGradle.Apply(path, MarketGradle.CurrentMarketFolder, MarketplaceSdkVersionsConfig.Load().myketBilling))
             Debug.Log("MyketGradleBuildStep - Myket billing added to the Gradle project");
     }
 }

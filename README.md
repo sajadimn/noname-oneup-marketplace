@@ -79,9 +79,9 @@ PurchaseDeliveryManager.Instance.LoadQueue = () => mySave.purchaseQueue;
 PurchaseDeliveryManager.Instance.SaveQueue = json => { mySave.purchaseQueue = json; Save(); };
 ```
 
-✅️ Editor test store
+✅️ Engine store (Editor only)
 
-Menu `OneUp/Marketplace/Test Store`: Purchases Succeed, Purchases Fail, Consume Fails, Paid But Not Reported (the store keeps the purchase and reports it on the next `FindPendingPurchases`, as after a killed app), and Off. While a mode is on, the Editor uses `TestMarketplace` (prices 1000) for every store type; `Find Pending Purchases` asks for found purchases in play mode. Player builds always use the real store. Tests can call `MarketplaceTestStore.Override(mode)`.
+Menu `OneUp/Marketplace/Engine Store`: Purchases Succeed, Purchases Fail, Consume Fails, Paid But Not Reported (the store keeps the purchase and reports it on the next `FindPendingPurchases`, as after a killed app), and Off. While a mode is on, the Editor uses `EngineMarketplace` (prices 1000) for every store type; `Find Pending Purchases` asks for found purchases in play mode. Player builds always use the real store. The mode is kept in EditorPrefs (`MarketplaceEngineStore.ModeKey`).
 
 ✅️ Deliver purchases with retries
 ```c#

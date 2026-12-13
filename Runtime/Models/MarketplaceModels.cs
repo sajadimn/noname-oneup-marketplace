@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum TestStoreMode
+public enum EngineStoreMode
 {
     Off = 0,
     Succeed = 1,

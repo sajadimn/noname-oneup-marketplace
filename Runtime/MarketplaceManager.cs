@@ -103,8 +103,8 @@ public class MarketplaceManager : MonoSingleton<MarketplaceManager>
 
     private static Marketplace CreateStore(MarketplaceType type)
     {
-        if (MarketplaceTestStore.IsOn)
-            return new GameObject("TestStore").AddComponent<TestMarketplace>();
+        if (MarketplaceEngineStore.IsOn)
+            return new GameObject("EngineStore").AddComponent<EngineMarketplace>();
 
         switch (type)
         {
