@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-#if ONEUP_APPUPDATE
+#if ONEUP_APPUPDATE && (UNITY_ANDROID || UNITY_EDITOR)
 using Google.Play.AppUpdate;
 using Google.Play.Common;
 #endif
@@ -405,7 +405,7 @@ public class ZarinPal : Marketplace
 #endif
     }
 
-#if ONEUP_APPUPDATE
+#if ONEUP_APPUPDATE && (UNITY_ANDROID || UNITY_EDITOR)
     private IEnumerator CheckForUpdateCoroutine(Action<MarketUpdateResult> callback)
     {
         AppUpdateManager appUpdateManager = new AppUpdateManager();
