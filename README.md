@@ -99,3 +99,6 @@ MarketplaceManager.Instance.PurchaseProduct(sku, false,
 
 ## Security
 A ZarinPal deep link only shows that the player returned to the game. Confirm each payment on your server before giving a reward.
+
+## Changelog
+- 1.4.3: compiles on every platform. The Google Play store and Play update check are built only for Android and the Editor, where Google's Play libraries exist, so iOS and desktop builds no longer fail; a new project on the desktop platform compiles. Android behaves as before.

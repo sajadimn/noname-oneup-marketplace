@@ -1,4 +1,4 @@
-#if ONEUP_PURCHASING && ONEUP_APPUPDATE
+#if ONEUP_PURCHASING && ONEUP_APPUPDATE && (UNITY_ANDROID || UNITY_EDITOR)
 using System;
 using System.Collections;
 using System.Linq;
@@ -57,13 +57,12 @@ public class GooglePlay : Marketplace, IStoreListener
 
     private void InitUnityPurchasing(string[] _SKU)
     {
-#if UNITY_ANDROID
+#if UNITY_IOS
+        ConfigurationBuilder builder =
+            ConfigurationBuilder.Instance(StandardPurchasingModule.Instance(AppStore.AppleAppStore));
+#else
         ConfigurationBuilder builder =
             ConfigurationBuilder.Instance(StandardPurchasingModule.Instance(AppStore.GooglePlay));
-#endif
-
-#if UNITY_IOS
-ConfigurationBuilder builder = ConfigurationBuilder.Instance(StandardPurchasingModule.Instance(AppStore.AppleAppStore));
 #endif
 
         builder.Configure<IGooglePlayConfiguration>().SetServiceDisconnectAtInitializeListener(() =>
