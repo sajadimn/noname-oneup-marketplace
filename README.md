@@ -11,7 +11,7 @@ Add these to `Packages/manifest.json` before this package, or it cannot compile:
 
 ## How to use
 1. Add this package. It creates the store configs and `MarketplaceData` in `Assets/Settings/Marketplace/Resources`.
-2. `com.unity.purchasing`, `com.google.play.appupdate` and the OpenUPM scope install automatically. To change versions, edit `Assets/Settings/Marketplace/MarketplaceSdkVersionsConfig.asset`, then run `OneUp/Marketplace/Update SDKs`. `myketBilling` there is the Myket billing library version (default 2.2); a Myket build reads it, so no menu is needed.
+2. `com.unity.purchasing`, `com.google.play.appupdate`, `com.google.play.review` and the OpenUPM scope install automatically. To change versions, edit `Assets/Settings/Marketplace/MarketplaceSdkVersionsConfig.asset`, then run `OneUp/Marketplace/Update SDKs`. `myketBilling` there is the Myket billing library version (default 2.2); a Myket build reads it, so no menu is needed.
 3. Enter your values under `OneUp/Marketplace/Configs`. An empty package name uses the app identifier.
 4. Add a build define: `CAFE_BAZAAR`, `MY_KET`, `ZARIN_PAL`, `GOOGLE_PLAY`, `APP_STORE`, `IN_GAME` or `TESTER`. A store that cannot run on the platform falls back to `InGame`.
 5. Call `MarketplaceManager.Instance.Init(getUserId)` after `RegionManager` is ready. No scene object or prefab is needed.
@@ -24,6 +24,15 @@ Two folders hold files that must not be in the game all the time, so Unity must 
 - `Market~` (in your project, `Assets/Settings/BuildPipeline/Market~`, created by the build pipeline package): the game's own `AndroidManifest.xml` for store builds, kept out of `Assets/Plugins/Android` until a build copies it there. Every store config points at it with `manifestPath`.
 
 The package sets these build config paths itself when it is imported and whenever a config in `Assets/Settings/BuildPipeline` is imported (menu `OneUp/Marketplace/Set Build Config Paths` does it by hand). `CafeBazaar*` and `MyKet*` configs get `marketFilesPath` = `Packages/noname-oneup-marketplace/Stores~/<Store>`. `CafeBazaar*`, `MyKet*`, `ZarinPal*` and `GooglePlay*` configs get `manifestPath` = `Assets/Settings/BuildPipeline/Market~/AndroidManifest.xml`. The `Packages/...` form matters: a tarball package is unpacked to `Library/PackageCache/<name>@<hash>`, and the hash is different on every computer, so that path breaks builds elsewhere. An empty value, or an old `Library/PackageCache/...` path, is replaced; any other value you set is kept. The build pipeline turns `Packages/...` into the real folder on each computer.
+
+## Rating
+`MarketplaceManager.Instance.GetCurrentMarketplace()?.Rate()` asks the current store for a rating.
+- Google Play: Google's in-app review window opens inside the game (`com.google.play.review`). If Google returns an error, or the plugin is not in the project, the store page opens instead.
+- Cafe Bazaar, Myket and ZarinPal: the store's rating or app page opens.
+
+Google limits how often its window appears and does not report whether it appeared or what the player chose. It appears only in a build installed from Google Play (an internal testing track is enough). Google's [guidelines](https://developer.android.com/guide/playcore/in-app-review) say not to ask players for their opinion before the window and not to give rewards for a review. `AppPage()` always opens the store page.
+
+With Minify on, keep Google's classes, or the window fails and the store page opens: `-keep class com.google.android.play.core.** { *; }`.
 
 ## Myket billing
 Myket ships its billing as the Gradle library `ir.myket:billing-unity` ([Myket docs](https://myket.ir/docs/technical/iab/unity/)). The library declares its own permission, queries, activities and receiver, so a Myket build needs no manifest and no jar. When `Assets/Plugins/Android/Market` holds `MyketBilling.txt`, `MyketGradleBuildStep` edits only Unity's generated Gradle project:
@@ -101,4 +110,5 @@ MarketplaceManager.Instance.PurchaseProduct(sku, false,
 A ZarinPal deep link only shows that the player returned to the game. Confirm each payment on your server before giving a reward.
 
 ## Changelog
+- 1.5.0: on Google Play, `Rate()` opens Google's in-app review window instead of the store page, with the store page as the fallback. The installer adds `com.google.play.review` 1.8.4 (`review` in `MarketplaceSdkVersionsConfig`). Other stores and `AppPage()` behave as before.
 - 1.4.3: compiles on every platform. The Google Play store and Play update check are built only for Android and the Editor, where Google's Play libraries exist, so iOS and desktop builds no longer fail; a new project on the desktop platform compiles. Android behaves as before.

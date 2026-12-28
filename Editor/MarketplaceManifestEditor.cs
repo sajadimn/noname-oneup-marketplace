@@ -7,10 +7,12 @@ public static class MarketplaceManifestEditor
 {
     public const string PurchasingVersion = "5.4.4";
     public const string AppUpdateVersion = "1.8.5";
+    public const string ReviewVersion = "1.8.4";
     public const string OpenUpmRegistryUrl = "https://package.openupm.com";
 
     private const string PurchasingPackage = "com.unity.purchasing";
     private const string AppUpdatePackage = "com.google.play.appupdate";
+    private const string ReviewPackage = "com.google.play.review";
     private const string GoogleScope = "com.google";
 
     public static string AddSdks(string manifestJson)
@@ -61,6 +63,7 @@ public static class MarketplaceManifestEditor
         {
             {PurchasingPackage, versions.purchasing},
             {AppUpdatePackage, versions.appUpdate},
+            {ReviewPackage, versions.review},
         };
     }
 
