@@ -5,6 +5,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Google.Play.AppUpdate;
 using Google.Play.Common;
+#if ONEUP_REVIEW
+using Google.Play.Review;
+#endif
 using Unity.Services.Core;
 using Unity.Services.Core.Environments;
 using UnityEngine;
@@ -14,6 +17,9 @@ public class GooglePlay : Marketplace, IStoreListener
 {
     private GooglePlayConfig config;
     private bool state = false;
+#if ONEUP_REVIEW
+    private bool isReviewing;
+#endif
     private IStoreController storeController;
     private readonly MarketplacePendingProducts<Product> pendingProducts = new MarketplacePendingProducts<Product>();
     public string environment = "production";
@@ -261,33 +267,78 @@ public class GooglePlay : Marketplace, IStoreListener
     public override void Rate()
     {
         Debug.Log($"GooglePlay - Rate");
-        string packageName = Application.identifier;
+#if ONEUP_REVIEW && !UNITY_EDITOR
+        StartCoroutine(ReviewCoroutine());
+#else
+        OpenStorePage();
+#endif
+    }
+
+#if ONEUP_REVIEW
+    private IEnumerator ReviewCoroutine()
+    {
+        if (isReviewing)
+            yield break;
+
+        isReviewing = true;
+        ReviewManager reviewManager = null;
+        PlayAsyncOperation<PlayReviewInfo, ReviewErrorCode> request = null;
         try
         {
-            using (AndroidJavaClass intentClass = new AndroidJavaClass("android.content.Intent"))
-            using (AndroidJavaObject intent =
-                   new AndroidJavaObject("android.content.Intent", intentClass.GetStatic<string>("ACTION_VIEW")))
-            using (AndroidJavaClass uriClass = new AndroidJavaClass("android.net.Uri"))
-            {
-                AndroidJavaObject uri =
-                    uriClass.CallStatic<AndroidJavaObject>("parse", $"market://details?id={packageName}");
-                intent.Call<AndroidJavaObject>("setData", uri);
-                using (AndroidJavaClass unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (AndroidJavaObject activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity"))
-                {
-                    activity.Call("startActivity", intent);
-                }
-            }
+            reviewManager = new ReviewManager();
+            request = reviewManager.RequestReviewFlow();
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            Application.OpenURL($"https://play.google.com/store/apps/details?id={packageName}");
+            Debug.LogException(exception);
         }
+
+        if (request != null)
+            yield return request;
+        if (request == null || !request.IsSuccessful)
+        {
+            FailReview(request?.Error);
+            yield break;
+        }
+
+        PlayAsyncOperation<VoidResult, ReviewErrorCode> launch = null;
+        try
+        {
+            launch = reviewManager.LaunchReviewFlow(request.GetResult());
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+
+        if (launch != null)
+            yield return launch;
+        if (launch == null || !launch.IsSuccessful)
+        {
+            FailReview(launch?.Error);
+            yield break;
+        }
+
+        isReviewing = false;
+        Debug.Log("GooglePlay - Review flow finished");
     }
+
+    private void FailReview(ReviewErrorCode? error)
+    {
+        isReviewing = false;
+        Debug.LogWarning($"GooglePlay - Review flow failed: {error}, opening the store page");
+        OpenStorePage();
+    }
+#endif
 
     public override void AppPage()
     {
         Debug.Log($"GooglePlay - AppPage");
+        OpenStorePage();
+    }
+
+    private void OpenStorePage()
+    {
         string packageName = Application.identifier;
         try
         {

@@ -12,7 +12,8 @@
         "Unity.Services.Core",
         "Unity.Services.Core.Environments",
         "Google.Play.AppUpdate",
-        "Google.Play.Common"
+        "Google.Play.Common",
+        "Google.Play.Review"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -31,6 +32,11 @@
             "name": "com.google.play.appupdate",
             "expression": "",
             "define": "ONEUP_APPUPDATE"
+        },
+        {
+            "name": "com.google.play.review",
+            "expression": "",
+            "define": "ONEUP_REVIEW"
         }
     ],
     "noEngineReferences": false
