@@ -27,10 +27,10 @@ The package sets these build config paths itself when it is imported and wheneve
 
 ## Rating
 `MarketplaceManager.Instance.GetCurrentMarketplace()?.Rate()` asks the current store for a rating.
-- Google Play: Google's in-app review window opens inside the game (`com.google.play.review`). If Google returns an error, or the plugin is not in the project, the store page opens instead.
-- Cafe Bazaar, Myket and ZarinPal: the store's rating or app page opens.
+- Google Play and ZarinPal: Google's in-app review window opens inside the game (`com.google.play.review`). If Google returns an error, or the plugin is not in the project, the store page opens instead.
+- Cafe Bazaar and Myket: the store's rating or app page opens.
 
-Google limits how often its window appears and does not report whether it appeared or what the player chose. It appears only in a build installed from Google Play (an internal testing track is enough). Google's [guidelines](https://developer.android.com/guide/playcore/in-app-review) say not to ask players for their opinion before the window and not to give rewards for a review. `AppPage()` always opens the store page.
+Google limits how often its window appears and does not report whether it appeared or what the player chose. It appears only in a build installed from Google Play (an internal testing track is enough); in a ZarinPal APK installed another way it usually stays hidden with no error, so nothing opens. Google's [guidelines](https://developer.android.com/guide/playcore/in-app-review) say not to ask players for their opinion before the window and not to give rewards for a review. `AppPage()` always opens the store page.
 
 With Minify on, keep Google's classes, or the window fails and the store page opens: `-keep class com.google.android.play.core.** { *; }`.
 
@@ -110,5 +110,6 @@ MarketplaceManager.Instance.PurchaseProduct(sku, false,
 A ZarinPal deep link only shows that the player returned to the game. Confirm each payment on your server before giving a reward.
 
 ## Changelog
+- 1.6.0: on ZarinPal, `Rate()` opens Google's in-app review window like Google Play, with the store page as the fallback. Google Play, the other stores and `AppPage()` behave as before.
 - 1.5.0: on Google Play, `Rate()` opens Google's in-app review window instead of the store page, with the store page as the fallback. The installer adds `com.google.play.review` 1.8.4 (`review` in `MarketplaceSdkVersionsConfig`). Other stores and `AppPage()` behave as before.
 - 1.4.3: compiles on every platform. The Google Play store and Play update check are built only for Android and the Editor, where Google's Play libraries exist, so iOS and desktop builds no longer fail; a new project on the desktop platform compiles. Android behaves as before.

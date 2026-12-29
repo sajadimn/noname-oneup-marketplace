@@ -5,9 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Google.Play.AppUpdate;
 using Google.Play.Common;
-#if ONEUP_REVIEW
-using Google.Play.Review;
-#endif
 using Unity.Services.Core;
 using Unity.Services.Core.Environments;
 using UnityEngine;
@@ -17,9 +14,6 @@ public class GooglePlay : Marketplace, IStoreListener
 {
     private GooglePlayConfig config;
     private bool state = false;
-#if ONEUP_REVIEW
-    private bool isReviewing;
-#endif
     private IStoreController storeController;
     private readonly MarketplacePendingProducts<Product> pendingProducts = new MarketplacePendingProducts<Product>();
     public string environment = "production";
@@ -268,68 +262,11 @@ public class GooglePlay : Marketplace, IStoreListener
     {
         Debug.Log($"GooglePlay - Rate");
 #if ONEUP_REVIEW && !UNITY_EDITOR
-        StartCoroutine(ReviewCoroutine());
+        StartCoroutine(ReviewCoroutine(OpenStorePage));
 #else
         OpenStorePage();
 #endif
     }
-
-#if ONEUP_REVIEW
-    private IEnumerator ReviewCoroutine()
-    {
-        if (isReviewing)
-            yield break;
-
-        isReviewing = true;
-        ReviewManager reviewManager = null;
-        PlayAsyncOperation<PlayReviewInfo, ReviewErrorCode> request = null;
-        try
-        {
-            reviewManager = new ReviewManager();
-            request = reviewManager.RequestReviewFlow();
-        }
-        catch (Exception exception)
-        {
-            Debug.LogException(exception);
-        }
-
-        if (request != null)
-            yield return request;
-        if (request == null || !request.IsSuccessful)
-        {
-            FailReview(request?.Error);
-            yield break;
-        }
-
-        PlayAsyncOperation<VoidResult, ReviewErrorCode> launch = null;
-        try
-        {
-            launch = reviewManager.LaunchReviewFlow(request.GetResult());
-        }
-        catch (Exception exception)
-        {
-            Debug.LogException(exception);
-        }
-
-        if (launch != null)
-            yield return launch;
-        if (launch == null || !launch.IsSuccessful)
-        {
-            FailReview(launch?.Error);
-            yield break;
-        }
-
-        isReviewing = false;
-        Debug.Log("GooglePlay - Review flow finished");
-    }
-
-    private void FailReview(ReviewErrorCode? error)
-    {
-        isReviewing = false;
-        Debug.LogWarning($"GooglePlay - Review flow failed: {error}, opening the store page");
-        OpenStorePage();
-    }
-#endif
 
     public override void AppPage()
     {
