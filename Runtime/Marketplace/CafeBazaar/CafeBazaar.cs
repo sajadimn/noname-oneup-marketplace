@@ -266,35 +266,19 @@ public class CafeBazaar : Marketplace
     public override void Rate()
     {
         Debug.Log($"CafeBazaar - Rate");
-
-        AndroidJavaClass intentClass = new AndroidJavaClass("android.content.Intent");
-        AndroidJavaObject intentObject = new AndroidJavaObject("android.content.Intent");
-
-        AndroidJavaClass uriClass = new AndroidJavaClass("android.net.Uri");
-
-        intentObject.Call<AndroidJavaObject>("setAction", intentClass.GetStatic<string>("ACTION_EDIT"));
-        string url = "bazaar://details?id=" + config.PackageName;
-        intentObject.Call<AndroidJavaObject>("setData", uriClass.CallStatic<AndroidJavaObject>("parse", url));
-        intentObject.Call<AndroidJavaObject>("setPackage", "com.farsitel.bazaar");
-
-        AndroidJavaClass unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-        AndroidJavaObject currentActivity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-        currentActivity.Call("startActivity", intentObject);
+        OpenBazaar(StoreLink.EditAction);
     }
 
     public override void AppPage()
     {
         Debug.Log($"CafeBazaar - AppPage");
+        OpenBazaar(StoreLink.ViewAction);
+    }
 
-        AndroidJavaObject intentObject = new AndroidJavaObject("android.content.Intent");
-        AndroidJavaClass uriClass = new AndroidJavaClass("android.net.Uri");
-        intentObject.Call<AndroidJavaObject>("setAction", intentObject.GetStatic<string>("ACTION_VIEW"));
-        string url = "bazaar://details?id=" + config.PackageName;
-        intentObject.Call<AndroidJavaObject>("setData", uriClass.CallStatic<AndroidJavaObject>("parse", url));
-        intentObject.Call<AndroidJavaObject>("setPackage", "com.farsitel.bazaar");
-        AndroidJavaClass unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-        AndroidJavaObject currentActivity = unity.GetStatic<AndroidJavaObject>("currentActivity");
-        currentActivity.Call("startActivity", intentObject);
+    private void OpenBazaar(string action)
+    {
+        StoreLink.Open("bazaar://details?id=" + config.PackageName, "https://cafebazaar.ir/app/" + config.PackageName,
+            "com.farsitel.bazaar", action);
     }
 
     protected void OnDestroy()

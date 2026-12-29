@@ -251,15 +251,18 @@ public class MyKet : Marketplace
     public override void Rate()
     {
         Debug.Log($"MyKet - Rate");
-        string url = "myket://comment?id=" + config.PackageName;
-        Application.OpenURL(url);
+        OpenMyket("myket://comment?id=");
     }
 
     public override void AppPage()
     {
         Debug.Log($"MyKet - AppPage");
-        string url = "myket://details?id=" + config.PackageName;
-        Application.OpenURL(url);
+        OpenMyket("myket://details?id=");
+    }
+
+    private void OpenMyket(string link)
+    {
+        StoreLink.Open(link + config.PackageName, "https://myket.ir/app/" + config.PackageName);
     }
 
     protected void OnDestroy()
