@@ -1,5 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+#if ONEUP_REVIEW && (UNITY_ANDROID || UNITY_EDITOR)
+using Google.Play.Common;
+using Google.Play.Review;
+#endif
+using UnityEngine;
 
 public abstract class Marketplace : MonoSingleton<Marketplace>
 {
@@ -43,4 +49,63 @@ public abstract class Marketplace : MonoSingleton<Marketplace>
     {
         return String.Format("{0:#,##0.##}", price);
     }
+
+#if ONEUP_REVIEW && (UNITY_ANDROID || UNITY_EDITOR)
+    private bool isReviewing;
+
+    protected IEnumerator ReviewCoroutine(Action openStorePage)
+    {
+        if (isReviewing)
+            yield break;
+
+        isReviewing = true;
+        ReviewManager reviewManager = null;
+        PlayAsyncOperation<PlayReviewInfo, ReviewErrorCode> request = null;
+        try
+        {
+            reviewManager = new ReviewManager();
+            request = reviewManager.RequestReviewFlow();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+
+        if (request != null)
+            yield return request;
+        if (request == null || !request.IsSuccessful)
+        {
+            FailReview(request?.Error, openStorePage);
+            yield break;
+        }
+
+        PlayAsyncOperation<VoidResult, ReviewErrorCode> launch = null;
+        try
+        {
+            launch = reviewManager.LaunchReviewFlow(request.GetResult());
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+
+        if (launch != null)
+            yield return launch;
+        if (launch == null || !launch.IsSuccessful)
+        {
+            FailReview(launch?.Error, openStorePage);
+            yield break;
+        }
+
+        isReviewing = false;
+        Debug.Log($"{marketplaceType} - Review flow finished");
+    }
+
+    private void FailReview(ReviewErrorCode? error, Action openStorePage)
+    {
+        isReviewing = false;
+        Debug.LogWarning($"{marketplaceType} - Review flow failed: {error}, opening the store page");
+        openStorePage();
+    }
+#endif
 }
