@@ -9,6 +9,8 @@ using UnityEngine;
 
 public abstract class Marketplace : MonoSingleton<Marketplace>
 {
+    private const string GooglePlayPackage = "com.android.vending";
+
     protected MarketplaceType marketplaceType;
     protected MarketUpdateResult marketUpdateResult = null;
 
@@ -48,6 +50,37 @@ public abstract class Marketplace : MonoSingleton<Marketplace>
     public static string GetSeparatedPrice(float price)
     {
         return String.Format("{0:#,##0.##}", price);
+    }
+
+    protected void RateOnGooglePlay()
+    {
+        if (Application.installerName != GooglePlayPackage)
+        {
+            OpenStoreList();
+            return;
+        }
+
+#if ONEUP_REVIEW && UNITY_ANDROID && !UNITY_EDITOR
+        StartCoroutine(ReviewCoroutine(OpenGooglePlayPage));
+#else
+        OpenGooglePlayPage();
+#endif
+    }
+
+    protected void OpenGooglePlayPage()
+    {
+        if (!StoreLink.TryOpen(GetMarketUrl(), GooglePlayPackage))
+            OpenStoreList();
+    }
+
+    private static void OpenStoreList()
+    {
+        StoreLink.Open(GetMarketUrl(), $"https://play.google.com/store/apps/details?id={Application.identifier}");
+    }
+
+    private static string GetMarketUrl()
+    {
+        return $"market://details?id={Application.identifier}";
     }
 
 #if ONEUP_REVIEW && (UNITY_ANDROID || UNITY_EDITOR)

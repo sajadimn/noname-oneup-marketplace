@@ -330,43 +330,13 @@ public class ZarinPal : Marketplace
     public override void Rate()
     {
         Debug.Log($"ZarinPal - Rate");
-#if ONEUP_REVIEW && UNITY_ANDROID && !UNITY_EDITOR
-        StartCoroutine(ReviewCoroutine(OpenStorePage));
-#else
-        OpenStorePage();
-#endif
+        RateOnGooglePlay();
     }
 
     public override void AppPage()
     {
         Debug.Log($"ZarinPal - AppPage");
-        OpenStorePage();
-    }
-
-    private void OpenStorePage()
-    {
-        string packageName = Application.identifier;
-        try
-        {
-            using (AndroidJavaClass intentClass = new AndroidJavaClass("android.content.Intent"))
-            using (AndroidJavaObject intent =
-                   new AndroidJavaObject("android.content.Intent", intentClass.GetStatic<string>("ACTION_VIEW")))
-            using (AndroidJavaClass uriClass = new AndroidJavaClass("android.net.Uri"))
-            {
-                AndroidJavaObject uri =
-                    uriClass.CallStatic<AndroidJavaObject>("parse", $"market://details?id={packageName}");
-                intent.Call<AndroidJavaObject>("setData", uri);
-                using (AndroidJavaClass unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (AndroidJavaObject activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity"))
-                {
-                    activity.Call("startActivity", intent);
-                }
-            }
-        }
-        catch (Exception)
-        {
-            Application.OpenURL($"https://play.google.com/store/apps/details?id={packageName}");
-        }
+        OpenGooglePlayPage();
     }
 
     protected void OnDestroy()
