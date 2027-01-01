@@ -118,6 +118,7 @@ Bale without a server cannot take payments: `MarketplaceManager.Instance.CanPay`
 A ZarinPal deep link only shows that the player returned to the game. Confirm each payment on your server before giving a reward.
 
 ## Changelog
+- 1.8.1: a new `BaleStoreConfig` has `priceType` IRR instead of USD. A config that already exists keeps its value: set it to IRR by hand.
 - 1.8.0: Bale as a store for web builds (define `BALE`, optional package `noname-oneup-bale`), and `CanPay`. The purchase timeout stops while a store shows its own payment page (`PaymentPageOpened`, sent only by Bale). Other stores behave as before.
 - 1.7.0: rating and store pages always have a next step. On Google Play and ZarinPal, a game not installed from Google Play opens the list of stores instead of Google's window, and `AppPage()` opens Google Play directly before trying the list and the browser. Cafe Bazaar and Myket open their website when the store app is missing. New `StoreLink` opens a store link with a web address as the fallback.
 - 1.6.0: on ZarinPal, `Rate()` opens Google's in-app review window like Google Play, with the store page as the fallback. Google Play, the other stores and `AppPage()` behave as before.
