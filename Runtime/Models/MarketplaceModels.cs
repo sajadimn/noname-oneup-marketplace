@@ -21,6 +21,7 @@ public enum MarketplaceType
     AppStore = 4,
     AbrStudio = 5,
     Zarinpal = 6,
+    Bale = 7,
 }
 
 [Serializable]

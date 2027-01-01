@@ -13,7 +13,8 @@
         "Unity.Services.Core.Environments",
         "Google.Play.AppUpdate",
         "Google.Play.Common",
-        "Google.Play.Review"
+        "Google.Play.Review",
+        "Noname.OneUp.Bale"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -37,6 +38,11 @@
             "name": "com.google.play.review",
             "expression": "",
             "define": "ONEUP_REVIEW"
+        },
+        {
+            "name": "noname-oneup-bale",
+            "expression": "",
+            "define": "ONEUP_BALE"
         }
     ],
     "noEngineReferences": false

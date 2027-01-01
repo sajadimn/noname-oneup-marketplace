@@ -25,6 +25,7 @@ public static class MarketplaceConfigGenerator
         MyKetConfig myKet = Create<MyKetConfig>(MarketplaceType.Myket);
         GooglePlayConfig googlePlay = Create<GooglePlayConfig>(MarketplaceType.GooglePlay);
         ZarinPalConfig zarinPal = Create<ZarinPalConfig>(MarketplaceType.Zarinpal);
+        BaleStoreConfig bale = Create<BaleStoreConfig>(MarketplaceType.Bale);
         InGameConfig inGame = Create<InGameConfig>(MarketplaceType.InGame);
         StoreConfigs iranian = CreateStore("IranianStoreConfig");
         StoreConfigs global = CreateStore("GlobalStoreConfig");
@@ -34,7 +35,9 @@ public static class MarketplaceConfigGenerator
         Canvas loader = CreateLoaderPrefab(LoaderPrefabPath);
         if (AssetExists(ManagerConfigPath))
         {
-            AttachLoader(AssetDatabase.LoadAssetAtPath<MarketplaceData>(ManagerConfigPath), loader);
+            MarketplaceData existing = AssetDatabase.LoadAssetAtPath<MarketplaceData>(ManagerConfigPath);
+            AttachLoader(existing, loader);
+            AddMissingStore(existing, MarketplaceType.Bale, bale, iranian);
             return;
         }
 
@@ -48,6 +51,7 @@ public static class MarketplaceConfigGenerator
             new MarketplaceStoreData {type = MarketplaceType.InGame, marketplaceConfig = inGame, storeConfig = global},
             new MarketplaceStoreData {type = MarketplaceType.Tester, marketplaceConfig = cafeBazaar, storeConfig = tester},
             new MarketplaceStoreData {type = MarketplaceType.Zarinpal, marketplaceConfig = zarinPal, storeConfig = iranian},
+            new MarketplaceStoreData {type = MarketplaceType.Bale, marketplaceConfig = bale, storeConfig = iranian},
         };
         AssetDatabase.CreateAsset(config, ManagerConfigPath);
     }
@@ -71,6 +75,16 @@ public static class MarketplaceConfigGenerator
             return;
 
         config.loaderPrefab = loader;
+        EditorUtility.SetDirty(config);
+        AssetDatabase.SaveAssets();
+    }
+
+    private static void AddMissingStore(MarketplaceData config, MarketplaceType type, MarketplaceConfig marketplaceConfig, StoreConfigs storeConfig)
+    {
+        if (config == null || config.marketplaces.Exists(market => market.type == type))
+            return;
+
+        config.marketplaces.Add(new MarketplaceStoreData {type = type, marketplaceConfig = marketplaceConfig, storeConfig = storeConfig});
         EditorUtility.SetDirty(config);
         AssetDatabase.SaveAssets();
     }

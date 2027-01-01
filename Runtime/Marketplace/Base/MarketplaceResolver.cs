@@ -1,6 +1,6 @@
 public static class MarketplaceResolver
 {
-    public static MarketplaceType Resolve(MarketplaceType built, bool isIran, bool isAndroid, bool isIos)
+    public static MarketplaceType Resolve(MarketplaceType built, bool isIran, bool isAndroid, bool isIos, bool isWeb = false)
     {
         switch (built)
         {
@@ -16,6 +16,8 @@ public static class MarketplaceResolver
                 return isIos ? built : MarketplaceType.InGame;
             case MarketplaceType.Zarinpal:
                 return built;
+            case MarketplaceType.Bale:
+                return isWeb ? built : MarketplaceType.InGame;
             default:
                 return MarketplaceType.InGame;
         }
