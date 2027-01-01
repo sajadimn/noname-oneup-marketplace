@@ -13,7 +13,7 @@ Add these to `Packages/manifest.json` before this package, or it cannot compile:
 1. Add this package. It creates the store configs and `MarketplaceData` in `Assets/Settings/Marketplace/Resources`.
 2. `com.unity.purchasing`, `com.google.play.appupdate`, `com.google.play.review` and the OpenUPM scope install automatically. To change versions, edit `Assets/Settings/Marketplace/MarketplaceSdkVersionsConfig.asset`, then run `OneUp/Marketplace/Update SDKs`. `myketBilling` there is the Myket billing library version (default 2.2); a Myket build reads it, so no menu is needed.
 3. Enter your values under `OneUp/Marketplace/Configs`. An empty package name uses the app identifier.
-4. Add a build define: `CAFE_BAZAAR`, `MY_KET`, `ZARIN_PAL`, `GOOGLE_PLAY`, `APP_STORE`, `IN_GAME` or `TESTER`. A store that cannot run on the platform falls back to `InGame`.
+4. Add a build define: `CAFE_BAZAAR`, `MY_KET`, `ZARIN_PAL`, `GOOGLE_PLAY`, `APP_STORE`, `BALE`, `IN_GAME` or `TESTER`. A store that cannot run on the platform falls back to `InGame`.
 5. Call `MarketplaceManager.Instance.Init(getUserId)` after `RegionManager` is ready. No scene object or prefab is needed.
 6. The package creates `MarketplaceLoader.prefab` in `Assets/Settings/Marketplace` and attaches it to `loaderPrefab` in `MarketplaceData`. `Init` creates it under `MarketplaceManager`. Edit that prefab to change how it looks; its root needs a Canvas.
 
@@ -109,10 +109,16 @@ MarketplaceManager.Instance.PurchaseProduct(sku, false,
 
 `PurchaseDeliveryManager` sends paid purchases one at a time: the optional server check, then the store consume, then `onDelivered`, or `GiveRewards` for a purchase with none (recovered purchases). A token already delivered is skipped. A failure is retried after each delay in `MarketplaceData.retryDelaySeconds` (2, 5, 10); after the last one the purchase waits as `WaitingForRetry` until `Retry`, the app comes back from pause or the internet returns (checked every `internetCheckSeconds`). With no `CheckOnServer`, purchases go straight to consume. `PurchaseDeliveryRule` holds the retry and token checks for games that need them.
 
+## Bale
+With [noname-oneup-bale](https://github.com/sajadimn/noname-oneup-bale) in the project and the `BALE` define, a web build sells through the Bale wallet. Products and prices come from the Bale server (prices there are in rials; the game gets them divided by `priceDivisor` in `BaleStoreConfig`, 10 = tomans). A purchase succeeds only after the server saw Bale's payment message, never from the page's own "paid" answer; `SendConsume` marks it delivered on the server. A payment the server confirms later goes to `PurchaseRecovered` on the next `FindPendingPurchases`.
+
+Bale without a server cannot take payments: `MarketplaceManager.Instance.CanPay` is then false, so hide what costs real money. It is also false for `InGame`, and true for every other store.
+
 ## Security
 A ZarinPal deep link only shows that the player returned to the game. Confirm each payment on your server before giving a reward.
 
 ## Changelog
+- 1.8.0: Bale as a store for web builds (define `BALE`, optional package `noname-oneup-bale`), and `CanPay`. The purchase timeout stops while a store shows its own payment page (`PaymentPageOpened`, sent only by Bale). Other stores behave as before.
 - 1.7.0: rating and store pages always have a next step. On Google Play and ZarinPal, a game not installed from Google Play opens the list of stores instead of Google's window, and `AppPage()` opens Google Play directly before trying the list and the browser. Cafe Bazaar and Myket open their website when the store app is missing. New `StoreLink` opens a store link with a web address as the fallback.
 - 1.6.0: on ZarinPal, `Rate()` opens Google's in-app review window like Google Play, with the store page as the fallback. Google Play, the other stores and `AppPage()` behave as before.
 - 1.5.0: on Google Play, `Rate()` opens Google's in-app review window instead of the store page, with the store page as the fallback. The installer adds `com.google.play.review` 1.8.4 (`review` in `MarketplaceSdkVersionsConfig`). Other stores and `AppPage()` behave as before.

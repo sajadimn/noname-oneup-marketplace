@@ -14,6 +14,9 @@ public abstract class Marketplace : MonoSingleton<Marketplace>
     protected MarketplaceType marketplaceType;
     protected MarketUpdateResult marketUpdateResult = null;
 
+    public Action PaymentPageOpened;
+    public virtual bool CanPay => true;
+
     public MarketplaceType GetMarketplaceType()
     {
         return marketplaceType;

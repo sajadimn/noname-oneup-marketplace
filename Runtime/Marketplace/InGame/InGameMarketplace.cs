@@ -5,6 +5,8 @@ public class InGameMarketplace : Marketplace
 {
     private const string NotAvailable = "Marketplace Not Available";
 
+    public override bool CanPay => false;
+
     public override void Init(MarketplaceConfig _config)
     {
         marketplaceType = _config != null ? _config.marketplaceType : MarketplaceType.InGame;

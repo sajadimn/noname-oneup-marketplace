@@ -28,6 +28,7 @@ public class MarketplaceManager : MonoSingleton<MarketplaceManager>
     private Action<string> restoreOnError;
 
     public bool HasLoader => loader != null;
+    public bool CanPay => marketplace != null && marketplace.CanPay;
 
     private List<MarketplaceStoreData> Marketplaces => config != null ? config.marketplaces : new List<MarketplaceStoreData>();
 
@@ -59,6 +60,8 @@ public class MarketplaceManager : MonoSingleton<MarketplaceManager>
         return MarketplaceType.Myket;
 #elif ZARIN_PAL
         return MarketplaceType.Zarinpal;
+#elif BALE
+        return MarketplaceType.Bale;
 #elif GOOGLE_PLAY
         return MarketplaceType.GooglePlay;
 #elif APP_STORE
@@ -84,7 +87,12 @@ public class MarketplaceManager : MonoSingleton<MarketplaceManager>
 #else
         const bool isIos = false;
 #endif
-        MarketplaceType resolved = MarketplaceResolver.Resolve(built, isIran, isAndroid, isIos);
+#if UNITY_WEBGL && ONEUP_BALE
+        const bool isWeb = true;
+#else
+        const bool isWeb = false;
+#endif
+        MarketplaceType resolved = MarketplaceResolver.Resolve(built, isIran, isAndroid, isIos, isWeb);
         if (resolved == MarketplaceType.InGame && built != MarketplaceType.InGame)
             Debug.LogError($"MarketplaceManager - {built} cannot run on this platform, using InGame");
         return resolved;
@@ -119,6 +127,10 @@ public class MarketplaceManager : MonoSingleton<MarketplaceManager>
             case MarketplaceType.GooglePlay:
                 return new GameObject("GooglePlay").AddComponent<GooglePlay>();
 #endif
+#if ONEUP_BALE
+            case MarketplaceType.Bale:
+                return new GameObject("BaleStore").AddComponent<BaleStore>();
+#endif
             case MarketplaceType.Zarinpal:
                 return new GameObject("ZarinPal").AddComponent<ZarinPal>();
             default:
@@ -137,6 +149,7 @@ public class MarketplaceManager : MonoSingleton<MarketplaceManager>
         marketplace.QueryPurchasesSucceed += QueryPurchasesSucceed;
         marketplace.QueryPurchasesFailed += QueryPurchasesFailed;
         marketplace.PendingPurchaseFound += PendingPurchaseFound;
+        marketplace.PaymentPageOpened += StopTimeout;
     }
 
     public void FindPendingPurchases()
@@ -183,6 +196,7 @@ public class MarketplaceManager : MonoSingleton<MarketplaceManager>
         marketplace.ConsumeProductFailed -= ConsumeProductFailed;
         marketplace.QueryPurchasesSucceed -= QueryPurchasesSucceed;
         marketplace.QueryPurchasesFailed -= QueryPurchasesFailed;
+        marketplace.PaymentPageOpened -= StopTimeout;
     }
 
     #region GetSKU
